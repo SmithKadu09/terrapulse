@@ -1,0 +1,44 @@
+{
+  "version": "v1.0",
+  "trained": "2026-12-06",
+  "features": [
+    "rain_mean",
+    "rain_max",
+    "rain_std",
+    "rain_3m",
+    "rain_prev1",
+    "rain_prev3sum",
+    "season_cum",
+    "rain_anom",
+    "elev_mean",
+    "elev_min",
+    "elev_std",
+    "relief",
+    "slope_mean",
+    "pct_low_100m",
+    "month",
+    "up_north",
+    "up_north_prev1",
+    "up_north_season",
+    "up_east",
+    "up_east_prev1",
+    "up_east_season",
+    "up_south",
+    "up_south_prev1",
+    "up_south_season"
+  ],
+  "labels": {
+    "source": "Sentinel-1 RTC VV, 200 m, water < -14 dB, minus Feb baseline per district+track",
+    "cutoff_flood": 0.0467,
+    "cutoff_flood_anom": 0.011,
+    "unit": "district-month, Jun-Sep, 2017-2023",
+    "rows": 924
+  },
+  "validation": "leave-one-year-out",
+  "metrics": {
+    "anomaly_roc_auc": 0.741,
+    "anomaly_baseline_roc_auc": 0.526,
+    "susceptibility_roc_auc": 0.866,
+    "susceptibility_baseline_roc_auc": 0.823
+  }
+}
