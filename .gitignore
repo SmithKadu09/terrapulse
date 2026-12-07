@@ -5,3 +5,7 @@ __pycache__/
 ml-service/data/
 *.tif
 *.zip
+
+dist/
+
+.next/

@@ -4,7 +4,12 @@ import { env } from './config/env.js';
 
 try {
   await connectDB();
-  app.listen(env.port, () => console.log(`API running on http://localhost:${env.port}/api/v1`));
+  const server = app.listen(env.port, () =>
+    console.log(`API running on http://localhost:${env.port}/api/v1`)
+  );
+  // Node closes idle keep-alive sockets after 5 s by default; proxies that reuse them hit ECONNRESET
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
 } catch (err) {
   console.error('Failed to start server:', err.message);
   process.exit(1);
