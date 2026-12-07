@@ -42,6 +42,7 @@ def predict_rows(rows: pd.DataFrame) -> list[dict]:
     out["susceptibility_probability"] = m_susc.predict_proba(X)[:, 1].round(3)
     out["anomaly_category"] = out["anomaly_probability"].map(category)
     out["in_training_period"] = out["year"].between(2017, 2023)
+    out["model_version"] = meta["version"]
     return out.to_dict(orient="records")
 
 

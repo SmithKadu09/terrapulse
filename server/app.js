@@ -6,6 +6,8 @@ import mongoose from 'mongoose';
 import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/auth.js';
 import regionRoutes from './routes/regions.js';
+import analysisRoutes from './routes/analyses.js';
+import mapRoutes from './routes/maps.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { env } from './config/env.js';
 
@@ -14,6 +16,8 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json({ limit: '10kb' }));
+app.use('/api/v1/analyses', analysisRoutes);
+app.use('/api/v1/maps', mapRoutes);
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));
 
 app.get('/api/v1/health', (req, res) =>
