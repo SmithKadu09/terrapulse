@@ -57,4 +57,7 @@ export const api = {
   createAnalysis: (body) => request('/analyses', { method: 'POST', body }),
   analyses: () => request('/analyses'),
   results: (id) => request(`/analyses/${id}/results`),
+  regionsGeoJSON: () => request('/regions/geojson'),
+  floodMap: (year, month) => request(`/maps/flood?year=${year}&month=${month}`),
+  droughtMap: (year, month) => request(`/maps/drought?year=${year}&month=${month}`),
 };

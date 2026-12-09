@@ -4,14 +4,52 @@ import Analysis from '../models/Analysis.js';
 import Region from '../models/Region.js';
 import RiskResult from '../models/RiskResult.js';
 import { asyncHandler } from '../middleware/error.js';
-import { predictFlood, MlServiceError } from '../services/mlClient.js';
+import { predictFlood, droughtIndicators, MlServiceError } from '../services/mlClient.js';
 
-export const createAnalysisSchema = z.object({
-  regionId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid region id'),
-  hazard: z.literal('flood').default('flood'),
-  year: z.number().int().min(2000).max(2023),
-  month: z.number().int().min(6, 'Months 6-9 only (monsoon)').max(9, 'Months 6-9 only (monsoon)'),
-});
+export const createAnalysisSchema = z
+  .object({
+    regionId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid region id'),
+    hazard: z.enum(['flood', 'drought']).default('flood'),
+    year: z.number().int().min(2000).max(2023),
+    month: z.number().int().min(1).max(12),
+  })
+  .refine((d) => d.hazard !== 'flood' || (d.month >= 6 && d.month <= 9), {
+    message: 'Flood analysis covers June-September only',
+    path: ['month'],
+  });
+
+async function runFlood(analysis, region) {
+  const p = await predictFlood(region.name, analysis.year, analysis.month);
+  return RiskResult.create({
+    analysis: analysis._id,
+    hazard: 'flood',
+    anomalyProbability: p.anomaly_probability,
+    susceptibilityProbability: p.susceptibility_probability,
+    anomalyCategory: p.anomaly_category,
+    inTrainingPeriod: p.in_training_period,
+    modelVersion: p.model_version || 'unknown',
+  });
+}
+
+async function runDrought(analysis, region) {
+  const d = await droughtIndicators(region.name, analysis.year, analysis.month);
+  return RiskResult.create({
+    analysis: analysis._id,
+    hazard: 'drought',
+    modelVersion: 'indicators-v1',
+    drought: {
+      spi1: d.spi1,
+      spi3: d.spi3,
+      spi6: d.spi6,
+      spi3Class: d.spi3_class,
+      ndvi: d.ndvi,
+      vci: d.vci,
+      vciClass: d.vci_class,
+      vciAvailable: d.vci_available,
+      cdi: d.cdi,
+    },
+  });
+}
 
 export const createAnalysis = asyncHandler(async (req, res) => {
   const { regionId, hazard, year, month } = req.body;
@@ -29,15 +67,7 @@ export const createAnalysis = asyncHandler(async (req, res) => {
   });
 
   try {
-    const p = await predictFlood(region.name, year, month);
-    const result = await RiskResult.create({
-      analysis: analysis._id,
-      anomalyProbability: p.anomaly_probability,
-      susceptibilityProbability: p.susceptibility_probability,
-      anomalyCategory: p.anomaly_category,
-      inTrainingPeriod: p.in_training_period,
-      modelVersion: p.model_version || 'unknown',
-    });
+    const result = await (hazard === 'flood' ? runFlood(analysis, region) : runDrought(analysis, region));
     analysis.status = 'done';
     await analysis.save();
     return res.status(201).json({ analysis, result });

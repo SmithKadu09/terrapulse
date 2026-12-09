@@ -33,7 +33,10 @@ async function call(path, { method = 'GET', body, timeoutMs = 15000 } = {}) {
     } catch {
       /* non-JSON error body */
     }
-    throw new MlServiceError(detail || `ML service error (${res.status})`, res.status === 404 ? 404 : 502);
+    throw new MlServiceError(
+      typeof detail === 'string' && detail ? detail : `ML service error (${res.status})`,
+      res.status === 404 ? 404 : 502
+    );
   }
   return res.json();
 }
@@ -42,5 +45,10 @@ export const predictFlood = (district, year, month) =>
   call('/ml/flood/predict', { method: 'POST', body: { district, year, month } });
 
 export const floodMap = (year, month) => call(`/ml/flood/map?year=${year}&month=${month}`);
+
+export const droughtIndicators = (district, year, month) =>
+  call('/ml/drought/indicators', { method: 'POST', body: { district, year, month } });
+
+export const droughtMap = (year, month) => call(`/ml/drought/map?year=${year}&month=${month}`);
 
 export const mlHealth = () => call('/health', { timeoutMs: 3000 });
