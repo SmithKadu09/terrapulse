@@ -25,7 +25,12 @@ export default function HazardMap({ geojson, values, colorOf, tooltipOf }) {
   };
 
   return (
-    <MapContainer center={[26.3, 92.8]} zoom={7} scrollWheelZoom className="h-[560px] w-full rounded-xl">
+        <MapContainer
+      center={[26.3, 92.8]}
+      zoom={7}
+      scrollWheelZoom
+      style={{ height: 560, width: '100%', borderRadius: 12 }}
+    >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
