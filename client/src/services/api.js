@@ -60,4 +60,5 @@ export const api = {
   regionsGeoJSON: () => request('/regions/geojson'),
   floodMap: (year, month) => request(`/maps/flood?year=${year}&month=${month}`),
   droughtMap: (year, month) => request(`/maps/drought?year=${year}&month=${month}`),
+    history: (regionId) => request(`/history/${regionId}`),
 };

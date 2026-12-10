@@ -116,3 +116,18 @@ def drought_map(year: int = Query(..., ge=2000, le=2023), month: int = Query(...
     if rows.empty:
         raise HTTPException(404, "No data for that period")
     return drought_records(rows)
+
+@app.get("/ml/history", dependencies=[Depends(check_key)])
+def history(district: str):
+    name = district.lower()
+    f = store[store.district.str.lower() == name]
+    d = drought[drought.district.str.lower() == name]
+    if f.empty and d.empty:
+        raise HTTPException(404, "Unknown district")
+    flood = predict_rows(f.sort_values(["year", "month"]).reset_index(drop=True)) if not f.empty else []
+    dr = drought_records(d.sort_values(["year", "month"])) if not d.empty else []
+    return {
+        "district": (f.district.iloc[0] if not f.empty else d.district.iloc[0]),
+        "flood": flood,
+        "drought": dr,
+    }

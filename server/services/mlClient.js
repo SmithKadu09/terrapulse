@@ -52,3 +52,6 @@ export const droughtIndicators = (district, year, month) =>
 export const droughtMap = (year, month) => call(`/ml/drought/map?year=${year}&month=${month}`);
 
 export const mlHealth = () => call('/health', { timeoutMs: 3000 });
+
+export const districtHistory = (district) =>
+  call(`/ml/history?district=${encodeURIComponent(district)}`);

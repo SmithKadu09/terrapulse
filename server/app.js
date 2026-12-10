@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import regionRoutes from './routes/regions.js';
 import analysisRoutes from './routes/analyses.js';
 import mapRoutes from './routes/maps.js';
+import historyRoutes from './routes/history.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { env } from './config/env.js';
 
@@ -16,8 +17,6 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json({ limit: '10kb' }));
-app.use('/api/v1/analyses', analysisRoutes);
-app.use('/api/v1/maps', mapRoutes);
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));
 
 app.get('/api/v1/health', (req, res) =>
@@ -34,6 +33,9 @@ const authLimiter = rateLimit({
 
 app.use('/api/v1/auth', authLimiter, authRoutes);
 app.use('/api/v1/regions', regionRoutes);
+app.use('/api/v1/analyses', analysisRoutes);
+app.use('/api/v1/maps', mapRoutes);
+app.use('/api/v1/history', historyRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
