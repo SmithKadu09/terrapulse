@@ -1,4 +1,4 @@
-import { env } from '../config/env.js';
+﻿import { env } from '../config/env.js';
 
 export class MlServiceError extends Error {
   constructor(message, status = 502) {
@@ -51,7 +51,13 @@ export const droughtIndicators = (district, year, month) =>
 
 export const droughtMap = (year, month) => call(`/ml/drought/map?year=${year}&month=${month}`);
 
-export const mlHealth = () => call('/health', { timeoutMs: 3000 });
-
 export const districtHistory = (district) =>
   call(`/ml/history?district=${encodeURIComponent(district)}`);
+
+export const explainFlood = (district, year, month, target) =>
+  call('/ml/flood/explain', { method: 'POST', body: { district, year, month, target } });
+
+export const mlHealth = () => call('/health', { timeoutMs: 3000 });
+
+export const askAssistant = (question, generate) =>
+  call('/ml/assistant/query', { method: 'POST', body: { question, generate }, timeoutMs: generate ? 300000 : 30000 });

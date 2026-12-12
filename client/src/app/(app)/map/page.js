@@ -25,8 +25,8 @@ const COLOR = {
   vci: (r) => (r.vciAvailable ? vciColor(r.vci) : NO_DATA),
 };
 const LEGEND = {
-  anomaly: { title: 'Probability', bands: FLOOD_BANDS },
-  susceptibility: { title: 'Probability', bands: FLOOD_BANDS },
+  anomaly: { title: 'Model score', bands: FLOOD_BANDS },
+  susceptibility: { title: 'Model score', bands: FLOOD_BANDS },
   spi3: { title: 'SPI-3 (negative = drier than normal)', bands: SPI_BANDS },
   vci: { title: 'VCI (0 = worst on record, 100 = best)', bands: VCI_BANDS },
 };

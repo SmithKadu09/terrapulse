@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/', label: 'Dashboard' },
   { href: '/map', label: 'Map' },
   { href: '/history', label: 'History' },
+  { href: '/assistant', label: 'Assistant' },
 ];
 
 export default function Shell({ children }) {

@@ -61,4 +61,8 @@ export const api = {
   floodMap: (year, month) => request(`/maps/flood?year=${year}&month=${month}`),
   droughtMap: (year, month) => request(`/maps/drought?year=${year}&month=${month}`),
     history: (regionId) => request(`/history/${regionId}`),
+  explanation: (id, target) => request(`/analyses/${id}/explanation?target=${target}`),
+  assistantFacts: (question) => request('/assistant/facts', { method: 'POST', body: { question } }),
+  assistantAsk: (question) => request('/assistant/ask', { method: 'POST', body: { question } }),
+  assistantJob: (id) => request(`/assistant/jobs/${id}`),
 };

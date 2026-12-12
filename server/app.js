@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -9,6 +9,7 @@ import regionRoutes from './routes/regions.js';
 import analysisRoutes from './routes/analyses.js';
 import mapRoutes from './routes/maps.js';
 import historyRoutes from './routes/history.js';
+import assistantRoutes from './routes/assistant.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { env } from './config/env.js';
 
@@ -36,6 +37,7 @@ app.use('/api/v1/regions', regionRoutes);
 app.use('/api/v1/analyses', analysisRoutes);
 app.use('/api/v1/maps', mapRoutes);
 app.use('/api/v1/history', historyRoutes);
+app.use('/api/v1/assistant', assistantRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -1,8 +1,11 @@
 import json, os
 from pathlib import Path
+from typing import Literal
 
 import joblib
+import numpy as np
 import pandas as pd
+import shap
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -16,8 +19,58 @@ clim = pd.read_csv(MODELS / "climatology.csv")
 store = pd.read_csv(MODELS / "feature_store.csv")
 drought = pd.read_csv(MODELS / "drought_store.csv")
 
+MODELS_BY_TARGET = {"anomaly": m_anom, "susceptibility": m_susc}
+EXPLAINERS = {k: shap.TreeExplainer(m) for k, m in MODELS_BY_TARGET.items()}
+TOP_N = 8
+
 DROUGHT_COLS = ["district", "year", "month", "spi1", "spi3", "spi6", "spi3_class",
                 "ndvi", "vci", "vci_class", "vci_available", "cdi"]
+
+LABELS = {
+    "rain_mean": ("Rainfall this month", "mm"),
+    "rain_max": ("Wettest part of the district this month", "mm"),
+    "rain_std": ("Rainfall variation across the district", "mm"),
+    "rain_3m": ("Rainfall, this and the 2 previous months", "mm"),
+    "rain_prev1": ("Rainfall last month", "mm"),
+    "rain_prev3sum": ("Rainfall in the 3 months before this one", "mm"),
+    "season_cum": ("Rainfall since 1 June", "mm"),
+    "rain_anom": ("Rainfall compared with normal for this month", "%"),
+    "elev_mean": ("Average elevation", "m"),
+    "elev_min": ("Lowest point", "m"),
+    "elev_std": ("Elevation variation", "m"),
+    "relief": ("Elevation range", "m"),
+    "slope_mean": ("Average slope", "deg"),
+    "pct_low_100m": ("Share of land below 100 m", "%"),
+    "month": ("Month", ""),
+}
+DIRECTIONS = {
+    "north": "north of Assam (Arunachal and Bhutan foothills)",
+    "east": "east of Assam (eastern Arunachal)",
+    "south": "south of Assam (Meghalaya hills)",
+}
+WHEN = {"": "this month", "prev1": "last month", "season": "since 1 June"}
+
+
+def describe(feature: str, value: float) -> tuple[str, str]:
+    """Plain-language label and a display string for one model input."""
+    if feature in LABELS:
+        label, unit = LABELS[feature]
+    else:  # upstream rainfall, e.g. up_north, up_north_prev1, up_east_season
+        parts = feature.split("_")
+        label = f"Rainfall {DIRECTIONS.get(parts[1], parts[1])}, {WHEN.get(parts[2] if len(parts) > 2 else '', '')}"
+        unit = "mm"
+
+    if feature == "month":
+        shown = pd.Timestamp(2000, int(value), 1).strftime("%B")
+    elif feature == "rain_anom":
+        shown = f"{value * 100:+.0f}%"
+    elif unit == "deg":
+        shown = f"{value:.1f} deg"
+    elif unit:
+        shown = f"{value:.0f} {unit}"
+    else:
+        shown = f"{value:.2f}"
+    return label, shown
 
 
 def check_key(x_api_key: str | None = Header(default=None)):
@@ -35,12 +88,15 @@ def category(p: float) -> str:
     return "low" if p < 0.2 else "moderate" if p < 0.4 else "high" if p < 0.6 else "very_high"
 
 
-def predict_rows(rows: pd.DataFrame) -> list[dict]:
+def make_X(rows: pd.DataFrame) -> pd.DataFrame:
     X = rows[[f for f in FEATS if f != "rain_anom"]].copy()
     c = rows[["district", "month"]].merge(clim, on=["district", "month"], how="left")["clim"].values
     X["rain_anom"] = (rows["rain_mean"].values - c) / c
-    X = X[FEATS]
+    return X[FEATS]
 
+
+def predict_rows(rows: pd.DataFrame) -> list[dict]:
+    X = make_X(rows)
     out = rows[["district", "year", "month"]].copy()
     out["anomaly_probability"] = m_anom.predict_proba(X)[:, 1].round(3)
     out["susceptibility_probability"] = m_susc.predict_proba(X)[:, 1].round(3)
@@ -68,6 +124,13 @@ class DroughtIn(BaseModel):
     month: int = Field(ge=1, le=12)
 
 
+class ExplainIn(BaseModel):
+    district: str
+    year: int = Field(ge=2000, le=2023)
+    month: int = Field(ge=6, le=9)
+    target: Literal["anomaly", "susceptibility"] = "anomaly"
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "model_version": meta["version"],
@@ -91,6 +154,47 @@ def flood_predict(body: PredictIn):
     if rows.empty:
         raise HTTPException(404, "No data for that district and period (Jun-Sep, 2000-2023 only)")
     return predict_rows(rows)[0]
+
+
+@app.post("/ml/flood/explain", dependencies=[Depends(check_key)])
+def flood_explain(body: ExplainIn):
+    rows = store[(store.district.str.lower() == body.district.lower())
+                 & (store.year == body.year) & (store.month == body.month)]
+    if rows.empty:
+        raise HTTPException(404, "No data for that district and period (Jun-Sep, 2000-2023 only)")
+
+    X = make_X(rows.reset_index(drop=True))
+    model = MODELS_BY_TARGET[body.target]
+    explainer = EXPLAINERS[body.target]
+
+    sv = explainer.shap_values(X, check_additivity=False)
+    if isinstance(sv, list):                      # older shap: one array per class
+        vals = np.asarray(sv[1])
+    else:
+        sv = np.asarray(sv)
+        vals = sv[:, :, 1] if sv.ndim == 3 else sv
+    row_vals = vals[0]
+
+    base = np.ravel(explainer.expected_value)
+    base = float(base[1] if base.size > 1 else base[0])
+    prob = float(model.predict_proba(X)[0, 1])
+
+    order = np.argsort(-np.abs(row_vals))
+    contributions = []
+    for i in order[:TOP_N]:
+        label, shown = describe(FEATS[i], float(X.iloc[0, i]))
+        contributions.append({"feature": FEATS[i], "label": label, "display": shown,
+                              "shap": round(float(row_vals[i]), 4)})
+
+    rest = order[TOP_N:]
+    return {
+        "target": body.target,
+        "probability": round(prob, 4),
+        "base_value": round(base, 4),
+        "contributions": contributions,
+        "other_shap": round(float(row_vals[rest].sum()), 4),
+        "other_count": int(len(rest)),
+    }
 
 
 @app.get("/ml/flood/map", dependencies=[Depends(check_key)])
@@ -117,6 +221,7 @@ def drought_map(year: int = Query(..., ge=2000, le=2023), month: int = Query(...
         raise HTTPException(404, "No data for that period")
     return drought_records(rows)
 
+
 @app.get("/ml/history", dependencies=[Depends(check_key)])
 def history(district: str):
     name = district.lower()
@@ -131,3 +236,8 @@ def history(district: str):
         "flood": flood,
         "drought": dr,
     }
+
+
+from app.assistant import router as assistant_router  # noqa: E402
+
+app.include_router(assistant_router)

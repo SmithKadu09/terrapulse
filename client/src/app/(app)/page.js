@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/services/api';
+import Explain from '@/components/Explain';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December'];
@@ -74,12 +75,12 @@ function FloodCard({ current }) {
       <div className="mt-5">
         <Meter
           label="Unusual flooding this month"
-          hint="Estimated chance this month is unusually flooded for this district."
+          hint="Model score for how unusually flooded this month looks for this district (relative, not a probability)."
           value={result.anomalyProbability}
         />
         <Meter
           label="Structural flood-proneness"
-          hint="How flood-prone this district is, judged from terrain and rainfall history."
+          hint="Model score for how flood-prone this district is, judged from terrain and rainfall history (relative, not a probability)."
           value={result.susceptibilityProbability}
         />
       </div>
@@ -92,6 +93,7 @@ function FloodCard({ current }) {
           ? 'This period was used to train the model, so the figure is optimistic. Treat it as a reconstruction.'
           : 'Before 2017 there are no satellite labels to verify this estimate. Use it to compare years, not as a fact.'}
       </p>
+      <Explain key={result.analysis} analysisId={result.analysis} />
       <p className="mt-3 text-xs text-slate-500">
         Model {result.modelVersion}. Analytical estimate for decision support, not an official forecast or warning.
       </p>
