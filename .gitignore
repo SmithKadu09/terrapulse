@@ -11,3 +11,5 @@ dist/
 .next/
 
 server/storage/
+
+.pytest_cache/
