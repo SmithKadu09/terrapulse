@@ -241,3 +241,8 @@ def history(district: str):
 from app.assistant import router as assistant_router  # noqa: E402
 
 app.include_router(assistant_router)
+
+
+from app.report import router as report_router  # noqa: E402
+
+app.include_router(report_router)

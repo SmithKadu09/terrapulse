@@ -61,3 +61,24 @@ export const mlHealth = () => call('/health', { timeoutMs: 3000 });
 
 export const askAssistant = (question, generate) =>
   call('/ml/assistant/query', { method: 'POST', body: { question, generate }, timeoutMs: generate ? 300000 : 30000 });
+
+export async function districtReport(district, fromYear, toYear) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (env.mlApiKey) headers['X-API-Key'] = env.mlApiKey;
+  let res;
+  try {
+    res = await fetch(`${env.mlServiceUrl}/ml/report/district`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ district, from_year: fromYear, to_year: toYear }),
+      signal: AbortSignal.timeout(60000),
+    });
+  } catch (err) {
+    throw new MlServiceError(
+      err.name === 'TimeoutError' ? 'ML service timed out' : 'ML service unreachable',
+      503
+    );
+  }
+  if (!res.ok) throw new MlServiceError(`The report could not be generated (${res.status})`, 502);
+  return Buffer.from(await res.arrayBuffer());
+}

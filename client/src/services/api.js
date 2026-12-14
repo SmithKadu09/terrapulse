@@ -65,4 +65,20 @@ export const api = {
   assistantFacts: (question) => request('/assistant/facts', { method: 'POST', body: { question } }),
   assistantAsk: (question) => request('/assistant/ask', { method: 'POST', body: { question } }),
   assistantJob: (id) => request(`/assistant/jobs/${id}`),
+  reports: () => request('/reports'),
+  createReport: (body) => request('/reports', { method: 'POST', body }),
 };
+export async function downloadReport(id, fileName) {
+  const res = await fetch(`${BASE}/reports/${id}/download`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) throw new ApiError('The download failed', res.status);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

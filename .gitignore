@@ -9,3 +9,5 @@ ml-service/data/
 dist/
 
 .next/
+
+server/storage/
