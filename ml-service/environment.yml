@@ -1,0 +1,27 @@
+name: terrapulse
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - geopandas
+  - rasterio
+  - rioxarray
+  - xarray
+  - pandas
+  - numpy
+  - scipy
+  - scikit-learn
+  - xgboost
+  - shap
+  - matplotlib
+  - jupyterlab
+  - requests
+  - reportlab
+  - pystac-client
+  - fastapi
+  - uvicorn
+  - pytest
+  - httpx
+  - pip
+  - pip:
+      - planetary-computer
