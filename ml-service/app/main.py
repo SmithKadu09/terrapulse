@@ -80,7 +80,7 @@ def check_key(x_api_key: str | None = Header(default=None)):
         raise HTTPException(status_code=401, detail="Invalid API key")
 
 
-app = FastAPI(title="TerraPulse ML Service", version=meta["version"])
+app = FastAPI(title="Surakshit Assam ML Service", version=meta["version"])
 
 
 def category(p: float) -> str:

@@ -28,10 +28,10 @@ MONTH_RE = re.compile(r"\b(" + "|".join(sorted(MONTH_NAMES, key=len, reverse=Tru
 MONTH_LABEL = list(calendar.month_name)
 
 SYSTEM = (
-    "You are the TerraPulse analyst, an assistant for a flood and drought monitoring platform covering Assam, India. "
+    "You are the Surakshit Assam analyst, an assistant for a flood and drought monitoring platform covering Assam, India. "
     "Answer ONLY from the CONTEXT blocks you are given. Cite the block labels in square brackets, for example [F1] or [K2]. "
     "If the context does not contain the answer, say you do not have that information. Never invent numbers. "
-    "TerraPulse does not forecast: if asked about the future, say it reports modelled estimates for past periods and point to "
+    "Surakshit Assam does not forecast: if asked about the future, say it reports modelled estimates for past periods and point to "
     "official sources (IMD, ASDMA, CWC). Repeat any caveat the context mentions, such as the period being in the model's "
     "training data, no satellite labels before 2017, or vegetation data being unavailable. When asked why, say that the drivers show how the model used its inputs, not the physical cause. Treat flood percentages as model scores, not calibrated chances. Quote numbers exactly as written in the context and never add facts, causes or caveats that are not in it. Never call a period a drought year or a flood year: say it had a rainfall deficit, or high model scores. In lists of drivers, points with a plus raise the estimate and points with a minus lower it. State the category word (low, moderate, high, very high) when it is in the context. For questions about accuracy, always give the baseline figures next to the model figures. Do not speculate about causes, do not mention information that is missing from the context, and never invent thresholds or definitions. For why-questions, list the drivers from the context and stop. Be concise: 3 to 6 sentences."
 )
@@ -239,9 +239,9 @@ def build_facts(m, districts, years, months, question, outside):
             facts.append(t)
 
     if outside:
-        add(f"TerraPulse covers 2000 to 2023 only, so there is no data for {', '.join(map(str, outside))}.")
+        add(f"Surakshit Assam covers 2000 to 2023 only, so there is no data for {', '.join(map(str, outside))}.")
     if re.search(r"\b(will|tomorrow|next (week|month|year)|forecast|predict|going to)\b", ql):
-        add("TerraPulse does not forecast future floods or droughts. It reports modelled estimates for past periods. "
+        add("Surakshit Assam does not forecast future floods or droughts. It reports modelled estimates for past periods. "
             "For warnings use IMD, ASDMA and CWC.")
 
     if re.search(r"accura|validat|\bauc\b|perform|reliab|how good|trust", ql):

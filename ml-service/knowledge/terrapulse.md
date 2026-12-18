@@ -1,7 +1,7 @@
-# TerraPulse knowledge base
+# Surakshit Assam knowledge base
 
-## What TerraPulse is
-TerraPulse is a decision-support platform that estimates flood and drought conditions for the 33 districts of Assam, India, using free satellite and rainfall data. It is not an official forecasting or warning system. District boundaries come from one fixed geoBoundaries snapshot, so they may differ from the current administrative map. Data covers 2000 to 2023.
+## What Surakshit Assam is
+Surakshit Assam is a decision-support platform that estimates flood and drought conditions for the 33 districts of Assam, India, using free satellite and rainfall data. It is not an official forecasting or warning system. It is an independent project, not affiliated with the Government of Assam, ASDMA or IMD. District boundaries come from one fixed geoBoundaries snapshot, so they may differ from the current administrative map. Data covers 2000 to 2023.
 
 ## Flood model
 Two Random Forest models estimate flood conditions for each district and month from June to September. One estimates unusual flooding: the chance that this month is unusually flooded for this district. The other estimates structural flood-proneness: how flood-prone the district is in general. Inputs are district rainfall from CHIRPS (this month, 3-month totals, rainfall since 1 June, anomaly against normal), rainfall in the catchments north, east and south of Assam, terrain from SRTM (elevation, relief, slope, share of land below 100 m) and the month. The models were trained on 924 district-months: 33 districts, June to September, 2017 to 2023.
@@ -25,7 +25,7 @@ The Why this result panel uses SHAP values to show how much each input pushed th
 Rainfall comes from CHIRPS version 3.0 monthly data at about 5 km resolution, clipped to Assam and averaged per district for 2000 to 2023. CHIRPS blends satellite estimates with rain gauge data and is free to use.
 
 ## Terrain data
-Elevation comes from the SRTM 90 m digital elevation model, downloaded through OpenTopography. For each district TerraPulse computes mean, minimum and maximum elevation, relief, mean slope and the share of land below 100 m.
+Elevation comes from the SRTM 90 m digital elevation model, downloaded through OpenTopography. For each district Surakshit Assam computes mean, minimum and maximum elevation, relief, mean slope and the share of land below 100 m.
 
 ## Drought: SPI
 The Standardized Precipitation Index (SPI) compares rainfall over the last 1, 3 or 6 months with what is normal for that calendar month in that district. A gamma distribution is fitted per district and calendar month on 2000 to 2023 data, which is 24 years; the WMO suggests 30 or more, so extreme classes are less stable. Classes: extremely dry at -2 or lower, severely dry -2 to -1.5, moderately dry -1.5 to -1, near normal -1 to 1, then moderately wet, very wet and extremely wet on the positive side. SPI-3 in August covers June to August.
@@ -43,7 +43,7 @@ VCI is not available for June to August, because monsoon cloud leaves too few cl
 The combined indicator has four states. Drought alert means SPI-3 is at or below -1 and VCI is below 30 at the same time. Rainfall deficit means SPI-3 is at or below -1 only. Vegetation stress means VCI is below 30 only, which can have causes other than drought. Normal means neither. There were 265 drought alerts in 9,504 district-months (2.8 percent). No drought records were available for validation, so the alert shows two independent satellite signals agreeing, not a confirmed drought.
 
 ## Limits to keep in mind
-Only seven years of flood labels exist. Resolution is coarse (about 5 km for rain, 200 m for radar), so small floods are missed. River-island districts such as South Salmara-Mankachar and Majuli are hard to measure. Floods in Assam depend heavily on upstream rain, embankments and river behaviour that the model only partly sees. TerraPulse does not forecast future floods or droughts. For warnings use official sources: the India Meteorological Department (IMD), the Assam State Disaster Management Authority (ASDMA) and the Central Water Commission (CWC).
+Only seven years of flood labels exist. Resolution is coarse (about 5 km for rain, 200 m for radar), so small floods are missed. River-island districts such as South Salmara-Mankachar and Majuli are hard to measure. Floods in Assam depend heavily on upstream rain, embankments and river behaviour that the model only partly sees. Surakshit Assam does not forecast future floods or droughts. For warnings use official sources: the India Meteorological Department (IMD), the Assam State Disaster Management Authority (ASDMA) and the Central Water Commission (CWC).
 
 ## Data sources
 CHIRPS v3.0 rainfall (UCSB Climate Hazards Center), SRTM elevation via OpenTopography, Sentinel-1 radar (RTC) and MODIS vegetation data via Microsoft Planetary Computer, and district boundaries from geoBoundaries. All are free and openly available.
@@ -53,5 +53,5 @@ The flood models were trained with class balancing, so their outputs are relativ
 ## How to read the accuracy figures
 Validation was leave-one-year-out: in each round one year is held out as the test year and the models are trained only on the other six years. The test year is never part of its own training data, so the accuracy figures are not inflated by seeing the answer. The key comparison is with the baseline, which only knows each district's flood history: unusual flooding scores 0.741 against 0.526, and structural flood-proneness scores 0.866 against 0.823. Accuracy is moderate, not high, and rests on seven years of labels.
 
-## What drought means in TerraPulse
-In TerraPulse a dry or drought-like month means rainfall well below normal for that district and month (SPI-3 at or below -1), optionally together with poor vegetation (VCI below 30). No official drought declarations or crop-loss records were used, so a drought alert is a satellite signal and not a confirmed drought. The 2021 monsoon stands out as the driest in the data, and its rainfall deficit agrees with figures reported from IMD data.
+## What drought means in Surakshit Assam
+In Surakshit Assam a dry or drought-like month means rainfall well below normal for that district and month (SPI-3 at or below -1), optionally together with poor vegetation (VCI below 30). No official drought declarations or crop-loss records were used, so a drought alert is a satellite signal and not a confirmed drought. The 2021 monsoon stands out as the driest in the data, and its rainfall deficit agrees with figures reported from IMD data.

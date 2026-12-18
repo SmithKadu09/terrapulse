@@ -1,6 +1,6 @@
 # Methodology
 
-This document explains how TerraPulse's numbers are produced, and where they are weak.
+This document explains how Surakshit Assam's numbers are produced, and where they are weak.
 
 ## 1. Study area and boundaries
 
@@ -59,7 +59,7 @@ A question is parsed for districts, years and months. Code looks up the matching
 
 - Facts and caveats are produced by code and shown separately from the model's text.
 - Every number in the answer is checked against the numbers in its sources, and unmatched ones are flagged.
-- Forecast questions get a fixed statement that TerraPulse does not forecast and a pointer to IMD, ASDMA and CWC. Off-topic questions find no data and say so.
+- Forecast questions get a fixed statement that Surakshit Assam does not forecast and a pointer to IMD, ASDMA and CWC. Off-topic questions find no data and say so.
 
 A small model still sometimes reasons badly around correct numbers, so the facts come first and the generated text is labelled. On a CPU-only 16 GB laptop, an answer takes about 30-50 seconds, so the request runs as a background job.
 

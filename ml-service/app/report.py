@@ -135,7 +135,7 @@ def make_footer(district, version):
         canvas.setFont("Helvetica", 7.5)
         canvas.setFillColor(GREY)
         canvas.drawString(2 * cm, 1.2 * cm,
-                          f"TerraPulse | {district} | model {version} | analytical estimates, not an official forecast or warning")
+                          f"Surakshit Assam | {district} | model {version} | analytical estimates, not an official forecast or warning")
         canvas.drawRightString(A4[0] - 2 * cm, 1.2 * cm, f"Page {doc.page}")
         canvas.restoreState()
     return footer
@@ -164,7 +164,7 @@ def build_pdf(m, district, y0, y1):
     story = [
         Paragraph("Flood and drought report", H1),
         Paragraph(f"<b>{name}</b>, Assam | {y0} to {y1}", ParagraphStyle("TPSub", parent=BODY, fontSize=12, leading=16)),
-        Paragraph(f"Generated {date.today():%d %B %Y} by TerraPulse, model {version}", SMALL),
+        Paragraph(f"Generated {date.today():%d %B %Y} by Surakshit Assam, model {version}", SMALL),
         Spacer(1, 10),
         Paragraph(
             f"This report summarises modelled flood and drought indicators for {name} from free satellite and rainfall "
@@ -261,7 +261,7 @@ def build_pdf(m, district, y0, y1):
             "SPI is calibrated on 24 years (2000 to 2023). The WMO suggests 30 or more.",
             "VCI is unavailable for June to August because of monsoon cloud, and it agrees only weakly with SPI.",
             "District boundaries come from one fixed snapshot and may differ from the current administrative map.",
-            "TerraPulse reports estimates for past periods. It does not forecast future floods or droughts.",
+            "Surakshit Assam reports estimates for past periods. It does not forecast future floods or droughts.",
         ]),
 
         Paragraph("Data sources", H2),
@@ -272,7 +272,7 @@ def build_pdf(m, district, y0, y1):
 
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2 * cm,
-                            bottomMargin=2 * cm, title=f"TerraPulse report - {district}", author="TerraPulse")
+                            bottomMargin=2 * cm, title=f"Surakshit Assam report - {district}", author="Surakshit Assam")
     foot = make_footer(district, version)
     doc.build(story, onFirstPage=foot, onLaterPages=foot)
     return buf.getvalue()
