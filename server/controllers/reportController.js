@@ -1,15 +1,9 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import Region from '../models/Region.js';
 import Report from '../models/Report.js';
 import { asyncHandler } from '../middleware/error.js';
 import { districtReport, MlServiceError } from '../services/mlClient.js';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const STORAGE = path.resolve(here, '../storage/reports');
 
 export const createReportSchema = z
   .object({
@@ -19,6 +13,7 @@ export const createReportSchema = z
   })
   .refine((d) => d.toYear >= d.fromYear, { message: 'End year must not be before start year', path: ['toYear'] });
 
+// Free hosts have no persistent disk, so only the request is stored and the PDF is rebuilt on download.
 export const createReport = asyncHandler(async (req, res) => {
   const { regionId, fromYear, toYear } = req.body;
   const region = await Region.findById(regionId).select('name');
@@ -26,18 +21,13 @@ export const createReport = asyncHandler(async (req, res) => {
 
   let pdf;
   try {
-    pdf = await districtReport(region.name, fromYear, toYear);
+    pdf = await districtReport(region.name, fromYear, toYear); // also proves the report can be built
   } catch (err) {
     if (err instanceof MlServiceError) return res.status(err.status).json({ error: err.message });
     throw err;
   }
 
-  const report = new Report({ owner: req.user._id, region: region._id, fromYear, toYear, sizeBytes: pdf.length });
-  report.fileName = `${report.id}.pdf`;
-  await fs.mkdir(STORAGE, { recursive: true });
-  await fs.writeFile(path.join(STORAGE, report.fileName), pdf);
-  await report.save();
-
+  const report = await Report.create({ owner: req.user._id, region: region._id, fromYear, toYear, sizeBytes: pdf.length });
   res.status(201).json({ ...report.toObject(), region: { _id: region._id, name: region.name } });
 });
 
@@ -55,9 +45,19 @@ export const downloadReport = asyncHandler(async (req, res) => {
   const report = await Report.findOne({ _id: req.params.id, owner: req.user._id }).populate('region', 'name');
   if (!report) return res.status(404).json({ error: 'Report not found' });
 
+  let pdf;
+  try {
+    pdf = await districtReport(report.region.name, report.fromYear, report.toYear);
+  } catch (err) {
+    if (err instanceof MlServiceError) return res.status(err.status).json({ error: err.message });
+    throw err;
+  }
+
   const slug = report.region.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const niceName = `terrapulse-${slug}-${report.fromYear}-${report.toYear}.pdf`;
-  res.download(path.join(STORAGE, report.fileName), niceName, (err) => {
-    if (err && !res.headersSent) res.status(404).json({ error: 'The report file is no longer available' });
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="surakshit-assam-${slug}-${report.fromYear}-${report.toYear}.pdf"`,
+    'Content-Length': pdf.length,
   });
+  res.send(pdf);
 });

@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   // the browser calls /api/... on the same origin, Next forwards it to Express
   async rewrites() {
     return [

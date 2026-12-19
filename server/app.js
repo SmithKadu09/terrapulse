@@ -15,6 +15,8 @@ import { notFound, errorHandler } from './middleware/error.js';
 import { env } from './config/env.js';
 
 const app = express();
+// behind Render and Vercel the visitor's address arrives in X-Forwarded-For
+app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
 
 app.use(helmet());
 app.use(cors({ origin: env.clientOrigin }));

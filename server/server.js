@@ -1,9 +1,13 @@
 import app from './app.js';
 import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
+import { ensureRegions } from './services/seedRegions.js';
 
 try {
   await connectDB();
+  const seeded = await ensureRegions();
+  if (seeded) console.log(`Seeded ${seeded.total} districts`);
+
   const server = app.listen(env.port, () =>
     console.log(`API running on http://localhost:${env.port}/api/v1`)
   );

@@ -28,9 +28,6 @@ test('protected routes reject requests without a token', async () => {
     '/api/v1/auth/me',
     '/api/v1/analyses',
     '/api/v1/reports',
-    '/api/v1/maps/flood?year=2020&month=7',
-    '/api/v1/maps/drought?year=2020&month=7',
-    `/api/v1/history/${SOME_ID}`,
   ]) {
     const res = await request(app).get(p);
     assert.equal(res.status, 401, p);
@@ -64,4 +61,11 @@ test('oversized request bodies are refused', async () => {
     .post('/api/v1/auth/login')
     .send({ email: 'a@b.co', password: 'x'.repeat(20000) });
   assert.equal(res.status, 413);
+});
+
+test('map and history endpoints are public and validate their input', async () => {
+  const bad = await request(app).get('/api/v1/maps/flood?year=2020&month=12');
+  assert.equal(bad.status, 400);
+  const badId = await request(app).get('/api/v1/history/not-an-id');
+  assert.equal(badId.status, 400);
 });
