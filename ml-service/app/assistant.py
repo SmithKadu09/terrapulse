@@ -1,4 +1,5 @@
 import calendar
+from contextvars import ContextVar
 import os
 import re
 import time
@@ -14,6 +15,8 @@ router = APIRouter()
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 LLM = os.environ.get("TERRAPULSE_LLM", "llama3.2:3b")
+LLM_OFF = LLM.strip().lower() in ("off", "none", "disabled")
+_chat_stats = ContextVar("assistant_chat_stats", default=None)
 EMBED = os.environ.get("TERRAPULSE_EMBED", "nomic-embed-text")
 KB_FILE = Path(__file__).resolve().parents[1] / "knowledge" / "terrapulse.md"
 K_CHUNKS = int(os.environ.get("TERRAPULSE_K", "3"))
@@ -80,6 +83,8 @@ def retrieve(question, k=K_CHUNKS):
     if not KB:
         return [], "none"
     try:
+        if LLM_OFF:
+            raise RuntimeError("Embeddings disabled in cloud mode")
         if _kb_vecs is None:
             _kb_vecs = embed([c["title"] + "\n" + c["text"] for c in KB])
         sims = _kb_vecs @ embed([question])[0]
@@ -267,11 +272,47 @@ def build_facts(m, districts, years, months, question, outside):
         add(state_point(m, years[0], months[0]))
     elif years:
         add(state_year(m, years[0]))
+    # Statewide rankings require an explicit period; never invent a date.
+    if not districts and not years and not months and not outside:
+        if re.search(r"\b(highest|most|top|worst|risk|prone|proneness|rank|ranking|districts)\b", ql):
+            if re.search(r"flood|flooding", ql):
+                rows = m.store.reset_index(drop=True)
+                if not rows.empty:
+                    recs = pd.DataFrame(m.predict_rows(rows))
+                    col = "susceptibility_probability" if re.search(r"prone|susceptib|structural", ql) else "anomaly_probability"
+                    top = recs.groupby("district")[col].mean().sort_values(ascending=False).head(5)
+                    add("Across available June-September records (2000-2023), highest mean "
+                        + ("structural flood-proneness scores: " if col == "susceptibility_probability" else "unusual-flooding scores: ")
+                        + ", ".join(f"{name} {value:.0%}" for name, value in top.items())
+                        + ". These are model scores, not forecasts; 2017-2023 is in-sample.")
+            if re.search(r"drought|dry|rainfall deficit", ql):
+                rows = m.drought[m.drought.spi3.notna()]
+                if not rows.empty:
+                    top = rows.groupby("district").spi3.mean().sort_values().head(5)
+                    add("Across available records, districts with lowest mean SPI-3: "
+                        + ", ".join(f"{name} {value:.2f}" for name, value in top.items())
+                        + ". Lower SPI-3 indicates drier conditions; this is not an official drought declaration.")
     return facts
+
+
+def offline_answer(facts, chunks):
+    if facts:
+        return "Based on the available Surakshit Assam data:\n\n" + "\n\n".join(
+            f"{fact} [F{i + 1}]" for i, fact in enumerate(facts)
+        )
+    if chunks:
+        return ("No matching data lookup was found for this question. "
+                "The following knowledge-base section may help:\n\n"
+                + f"{chunks[0]['title']}: {chunks[0]['text'][:MAX_CHARS]} [K1]"
+                + "\n\nFor district-specific results, include a district and a year or month.")
+    return "No matching data was found. Please specify a district and a period between 2000 and 2023."
 
 
 # ---------------------------------------------------------------- language model
 def chat(context, question, model=None):
+    if LLM_OFF:
+        _chat_stats.set(None)
+        return "The language model is disabled."
     prompt = (f"CONTEXT\n{context}\n\nQUESTION\n{question}\n\n"
               "Answer in 3 to 6 sentences using only the context, and cite block labels like [F1] or [K2].")
     try:
@@ -291,12 +332,12 @@ def chat(context, question, model=None):
     if not r.ok:
         raise HTTPException(502, f"Language model error ({r.status_code})")
     j = r.json()
-    chat.stats = {
+    _chat_stats.set({
         "prompt_tokens": j.get("prompt_eval_count"),
         "answer_tokens": j.get("eval_count"),
         "prompt_seconds": round(j.get("prompt_eval_duration", 0) / 1e9, 1),
         "answer_seconds": round(j.get("eval_duration", 0) / 1e9, 1),
-    }
+    })
     return j["message"]["content"].strip()
 
 
@@ -345,9 +386,9 @@ def query(body: AskIn):
     names = sorted(m.store["district"].unique().tolist())
     districts, years, months, outside = extract_entities(body.question, names)
     facts = build_facts(m, districts, years, months, body.question, outside)
-    chunks, mode = retrieve(body.question)
     if body.model and body.model not in MODELS_OK:
         raise HTTPException(400, "Unknown model")
+    chunks, mode = retrieve(body.question)
 
     sources = [{"label": f"F{i + 1}", "title": "Data lookup", "text": t} for i, t in enumerate(facts)]
     sources += [{"label": f"K{i + 1}", "title": c["title"], "text": c["text"]} for i, c in enumerate(chunks)]
@@ -355,7 +396,7 @@ def query(body: AskIn):
     result = {
         "entities": {"districts": districts, "years": years, "months": months},
         "retrieval": mode,
-        "model": body.model or LLM,
+        "model": "data-only" if LLM_OFF else (body.model or LLM),
         "sources": sources,
         "answer": None,
     }
@@ -365,8 +406,9 @@ def query(body: AskIn):
             else f"[{s['label']}] {s['text']}"
             for s in sources
         )
-        result["answer"] = chat(context, body.question, body.model)
-        result["stats"] = chat.stats
+        _chat_stats.set(None)
+        result["answer"] = offline_answer(facts, chunks) if LLM_OFF else chat(context, body.question, body.model)
+        result["stats"] = _chat_stats.get()
         result.update(check_answer(result["answer"], context, sources))
     if not body.generate:
         result.update(check_answer("", "", sources))
