@@ -1,12 +1,19 @@
 /** @type {import('next').NextConfig} */
+
+const apiUrl = (
+  process.env.API_URL || 'http://127.0.0.1:5000'
+).replace(/\/+$/, '');
+
 const nextConfig = {
-  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
-  // the browser calls /api/... on the same origin, Next forwards it to Express
+  output: process.env.NEXT_OUTPUT === 'standalone'
+    ? 'standalone'
+    : undefined,
+
   async rewrites() {
     return [
       {
         source: '/api/:path*',
-        destination: `${process.env.API_URL || 'http://127.0.0.1:5000'}/api/:path*`,
+        destination: `${apiUrl}/api/:path*`,
       },
     ];
   },
